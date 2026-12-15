@@ -1,0 +1,73 @@
+---
+layout: null
+---
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>GAME LAB | ゲーム一覧</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#e9eef7;background:#0c1220;color-scheme:dark;--muted:#9baac0;--line:#29374d;--accent:#75e0ce}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 70% 0%,#172b3e 0%,transparent 55%),#0c1220}main{max-width:980px;margin:auto;padding:56px 24px 32px}header{margin-bottom:36px}.eyebrow{color:var(--accent);font-size:12px;letter-spacing:.2em;font-weight:750}h1{font-size:clamp(42px,8vw,72px);letter-spacing:-.05em;line-height:1;margin:10px 0 14px}p{line-height:1.6}.muted{color:var(--muted)}.toolbar{display:flex;align-items:center;gap:18px;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap}.search{width:min(100%,360px);font:inherit;padding:12px 15px;border-radius:10px;background:#141f30;color:inherit;border:1px solid var(--line);outline:none}.search:focus{border-color:var(--accent)}.search::placeholder{color:var(--muted)}.count{font-size:13px;font-weight:700;letter-spacing:.05em}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}.game{display:flex;align-items:center;gap:14px;padding:18px;border:1px solid var(--line);border-radius:14px;background:#142032;color:inherit;text-decoration:none;min-height:100px;transition:background .15s,border-color .15s,transform .15s}.game:hover{background:#1b3041;border-color:var(--accent);transform:translateY(-2px)}.game:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.game-icon{display:grid;place-items:center;width:48px;height:48px;flex:none;border-radius:12px;background:#213a48;color:var(--accent)}.game-info{flex:1;min-width:0}.name{font-size:17px;font-weight:750;overflow-wrap:anywhere}.path{font-size:12px;color:var(--muted);margin-top:5px;overflow-wrap:anywhere}.arrow{color:var(--accent);font-size:24px;flex:none}.empty{padding:36px 16px;border:1px dashed var(--line);border-radius:12px;text-align:center;color:var(--muted)}footer{margin-top:45px;border-top:1px solid var(--line);padding-top:16px;font-size:12px;color:var(--muted)}[hidden]{display:none!important}@media(max-width:500px){main{padding:32px 16px}.toolbar{gap:10px}.search{width:100%}}@media(prefers-reduced-motion:reduce){.game{transition:none}.game:hover{transform:none}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="eyebrow">DEVELOPMENT / TEST PLAY</div><h1>GAME LAB</h1><p class="muted">テスト公開中のゲームを選んでプレイできます。</p></header>
+{% assign candidates = site.static_files | concat: site.pages %}
+{% assign paths = candidates | map: 'path' | sort %}
+{% assign count = 0 %}
+{% assign seen = '' | split: ',' %}
+{% capture cards %}
+  {% for raw_path in paths %}
+    {% assign first = raw_path | slice: 0, 1 %}
+    {% assign path = raw_path %}
+    {% if first == '/' %}{% assign path = raw_path | remove_first: '/' %}{% endif %}
+    {% assign parts = path | split: '/' %}
+    {% if parts.size == 3 and parts[0] == 'game' and parts[2] == 'index.html' %}
+      {% assign folder = parts[1] %}
+      {% unless seen contains folder %}
+        {% assign seen = seen | push: folder %}
+        {% assign count = count | plus: 1 %}
+        {% assign encoded = folder | url_encode | replace: '+', '%20' %}
+        <a class="game" href="./game/{{ encoded | escape }}/index.html">
+          <span class="game-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="5"/><path d="M7 9v6m-3-3h6m5-2h.01m3 4h.01"/></svg></span>
+          <span class="game-info"><span class="name">{{ folder | escape }}</span><span class="path" style="display:block">game/{{ folder | escape }}/</span></span><span class="arrow" aria-hidden="true">›</span>
+        </a>
+      {% endunless %}
+    {% endif %}
+  {% endfor %}
+{% endcapture %}
+<div class="toolbar"><span class="count" id="count" aria-live="polite">GAMES — {{ count }}件</span><input id="search" class="search" type="search" placeholder="ゲーム名で検索" aria-label="ゲーム名で検索" autocomplete="off"></div>
+<div class="grid" id="games">{{ cards }}</div>
+<p class="empty" id="empty" {% if count > 0 %}hidden{% endif %}>公開中のゲームはありません。</p>
+<footer>GAME LAB — TEST BUILD</footer>
+</main>
+<script>
+(() => {
+  'use strict';
+  const games = [...document.querySelectorAll('#games .game')];
+  const search = document.getElementById('search');
+  const count = document.getElementById('count');
+  const empty = document.getElementById('empty');
+  const normalize = text => text.normalize('NFKC').toLocaleLowerCase('ja');
+  function filter() {
+    const query = normalize(search.value.trim());
+    let visible = 0;
+    for (const game of games) {
+      const matches = normalize(game.textContent).includes(query);
+      game.hidden = !matches;
+      if (matches) visible++;
+    }
+    count.textContent = `GAMES — ${visible}件`;
+    empty.hidden = visible !== 0;
+    empty.textContent = games.length ? '該当するゲームがありません。' : '公開中のゲームはありません。';
+  }
+  search.addEventListener('input', filter);
+  filter();
+})();
+</script>
+</body>
+</html>
